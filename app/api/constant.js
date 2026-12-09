@@ -247,7 +247,7 @@ export async function changeUserRole(userId, newRole) {
 export const sendEmail = async (type, id) => {
   try {
     const token = await getAuthToken();
-    let res = await fetch(`${api}email_log/send/${type}/${id}`, {
+    let res = await fetch(`${api}email/send/${type}/${id}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -868,11 +868,11 @@ export const sendEbarimt = async () => {
 };
 
 // userService: "Мэйлийн загвар" (урилга / сануулгын драфт), масс SMS.
-const serviceFetch = async (path = "", method = "GET", body) => {
+const serviceFetch = async (path = "", method = "GET", body, base = "userService") => {
   const token = await getAuthToken();
   if (!token) return { token: false };
   try {
-    const res = await fetch(`${api}userService${path}`, {
+    const res = await fetch(`${api}${base}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -898,3 +898,33 @@ export const previewDraft = async (draft) =>
 
 /** Масс SMS: { text, recipients: [{ phone, ...багана }], dryRun } — нэг удаад 50 хүртэл. */
 export const bulkSms = async (body) => serviceFetch("/sms", "POST", body);
+
+/** v1.5.0 №3 (super admin): admin-ийн эрх, үйлдлийн лог. */
+/** №7: тест нийлүүлэгч — хянуулахаар илгээх, admin батлах / буцаах, самбар. */
+export const submitAssessment = async (id) => serviceFetch(`/${Number(id)}/submit`, "POST", {}, "assessment");
+export const reviewAssessment = async (id, body) => serviceFetch(`/${Number(id)}/review`, "POST", body, "assessment");
+export const supplierStats = async () => serviceFetch("/supplier/stats", "GET", undefined, "assessment");
+
+/** №5: шинэ тестийн мэдэгдэл. dryRun → { recipients, preview }; эс бөгөөс → { id, sendAt, recipients } */
+export const announceTest = async (body) => serviceFetch("/announce", "POST", body);
+export const listAnnouncements = async () => serviceFetch("/announce");
+
+/** №4: шалгалт устгах (soft). → { deleted, seatReturned } */
+export const deleteExam = async (code) => serviceFetch(`/exam/${encodeURIComponent(code)}`, "DELETE");
+
+export const getPermissionCatalog = async () => serviceFetch("/permissions/catalog", "GET", undefined, "user");
+export const setUserPermissions = async (id, permissions) =>
+  serviceFetch(`/${id}/permissions`, "PATCH", { permissions }, "user");
+export const getAuditLogs = async (filters = {}) => {
+  const q = new URLSearchParams(
+    Object.entries(filters).filter(([, v]) => v !== undefined && v !== null && v !== ""),
+  );
+  return serviceFetch(`?${q}`, "GET", undefined, "audit-log");
+};
+
+/** v1.5.0 №13 (super admin): байгууллагын API түлхүүр. */
+export const getOrgApiCatalog = async () => serviceFetch("/catalog", "GET", undefined, "org-api-keys");
+export const listOrgApiKeys = async (orgId) => serviceFetch(`?orgId=${+orgId}`, "GET", undefined, "org-api-keys");
+export const createOrgApiKey = async (body) => serviceFetch("", "POST", body, "org-api-keys");
+export const updateOrgApiKey = async (id, body) => serviceFetch(`/${+id}`, "PATCH", body, "org-api-keys");
+export const revokeOrgApiKey = async (id) => serviceFetch(`/${+id}`, "DELETE", undefined, "org-api-keys");

@@ -10,6 +10,7 @@ import {
   Input,
   message,
   Tag,
+  Tooltip,
 } from "antd";
 import mnMN from "antd/lib/locale/mn_MN";
 import { LoadingOutlined } from "@ant-design/icons";
@@ -27,16 +28,24 @@ const typeMap = {
 };
 
 const statusMap = {
-  10: "Амжилттай",
+  10: "Илгээсэн",
+  70: "Хүргэгдсэн",
   20: "Хүлээгдэж буй",
+  40: "Дахин оролдож буй",
   30: "Амжилтгүй",
+  50: "Буцсан (bounce)",
+  60: "Спам гэж тэмдэглэсэн",
 };
 
 // Status color mapping
 const statusColors = {
   10: "green",
+  70: "green",
   20: "orange",
+  40: "gold",
   30: "red",
+  50: "volcano",
+  60: "magenta",
 };
 
 const Email = () => {
@@ -209,12 +218,21 @@ const Email = () => {
         const statusLabel = statusMap[record.status] || record.status;
         const color = statusColors[record.status] || "default";
         return (
-          <Tag
-            color={color}
-            className="rounded-full! font-semibold px-2.5! shadow"
-          >
-            {statusLabel}
-          </Tag>
+          <div className="flex flex-col items-center gap-1">
+            <Tag
+              color={color}
+              className="rounded-full! font-semibold px-2.5! shadow"
+            >
+              {statusLabel}
+            </Tag>
+            {record.error && (
+              <Tooltip title={record.error}>
+                <span className="text-xs text-red-600 max-w-[180px] truncate cursor-help">
+                  {record.error}
+                </span>
+              </Tooltip>
+            )}
+          </div>
         );
       },
       filters: statusFilters,

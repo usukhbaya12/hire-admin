@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { DropdownIcon, MenuIcon } from "./Icons";
 import { Divider } from "antd";
+import { can, MENU_PERM } from "@/utils/permissions";
 import {
   ChatRoundDotsBoldDuotone,
   FolderFavouriteBookmarkBoldDuotone,
@@ -89,6 +90,12 @@ const Menu = () => {
       icon: <ChatRoundDotsBoldDuotone width={18} />,
     },
     {
+      name: "Тестийн мэдэгдэл",
+      key: "announce",
+      href: "/announce",
+      icon: <ChatRoundDotsBoldDuotone width={18} />,
+    },
+    {
       name: "Холбогдох",
       key: "contact",
       subMenu: [
@@ -114,9 +121,18 @@ const Menu = () => {
             href: "/cleanup",
             icon: <TrashBinMinimalisticBoldDuotone width={18} />,
           },
+          {
+            name: "Үйлдлийн лог",
+            key: "audit",
+            href: "/audit",
+            icon: <NotesBoldDuotone width={18} />,
+          },
         ]
       : []),
-  ];
+  ]
+    .concat(session?.user?.role === 60 ? [{ name: "Нийлүүлэгчийн самбар", key: "supplier", href: "/supplier", icon: <MoneyBagBoldDuotone width={18} /> }] : [])
+    // v1.5.0 №7: нийлүүлэгч зөвхөн тестүүд ба самбараа харна.
+    .filter((item) => (session?.user?.role === 60 ? ["tests", "supplier"].includes(item.key) : can(session?.user, MENU_PERM[item.key])));
 
   const isActive = (href) => pathname === href;
 

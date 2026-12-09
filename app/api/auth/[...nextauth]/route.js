@@ -26,7 +26,7 @@ export const authOptions = {
           const res = await response.json();
 
           if (res.succeed) {
-            if (![10, 40, 50].includes(res.payload.user.role)) {
+            if (![10, 40, 50, 60].includes(res.payload.user.role)) {
               throw new Error("Нэвтрэх эрхгүй байна.");
             }
 
@@ -36,6 +36,7 @@ export const authOptions = {
                 res.payload.user.firstname + " " + res.payload.user.lastname,
               accessToken: res.payload.accessToken,
               role: res.payload.user.role,
+              permissions: res.payload.user.permissions ?? null,
             };
           }
 
@@ -58,6 +59,7 @@ export const authOptions = {
         token.name = user.name;
         token.accessToken = user.accessToken;
         token.role = user.role;
+        token.permissions = user.permissions ?? null;
       }
       return token;
     },
@@ -66,6 +68,7 @@ export const authOptions = {
       session.user.name = token.name;
       session.user.accessToken = token.accessToken;
       session.user.role = token.role;
+      session.user.permissions = token.permissions ?? null;
       return session;
     },
   },

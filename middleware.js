@@ -22,7 +22,7 @@ export async function middleware(request) {
 
   const isAuthenticated = !!token;
   const userRole = token?.role;
-  const allowedRoles = [10, 40, 50];
+  const allowedRoles = [10, 40, 50, 60];
 
   const isAuthPage = pathname === "/auth/signin";
 
@@ -35,8 +35,13 @@ export async function middleware(request) {
       return NextResponse.redirect(new URL("/auth/signin", request.url));
     }
 
+    // v1.5.0 №7: тест нийлүүлэгч (60) — зөвхөн өөрийн тестүүд, урьдчилан харах, самбар.
+    if (userRole === 60 && !(pathname === "/" || ["/preview", "/supplier"].some((p) => pathname.startsWith(p)))) {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+
     // №11: /monitor зөвхөн super admin (10). Бусад админ → нүүр хуудас.
-    if ((pathname.startsWith("/monitor") || pathname.startsWith("/cleanup")) && userRole !== 10) {
+    if (["/monitor", "/cleanup", "/audit"].some((p) => pathname.startsWith(p)) && userRole !== 10) {
       return NextResponse.redirect(new URL("/", request.url));
     }
 

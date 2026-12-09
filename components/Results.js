@@ -4,6 +4,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 import ReportOpsModal from "./modals/ReportOps";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { can } from "@/utils/permissions";
 import * as XLSX from "xlsx";
 import {
   FolderFavouriteBookmarkBoldDuotone,
@@ -24,7 +35,7 @@ import {
   CheckCircleLineDuotone,
 } from "solar-icons";
 
-import { getAssessmentExamsNew } from "@/app/api/constant";
+import { deleteExam, getAssessmentExamsNew } from "@/app/api/constant";
 import { Button } from "./ui/button";
 import {
   Select,
@@ -455,6 +466,9 @@ export default function ResultsPageClient({ initialData = null }) {
   const { data: session } = useSession();
   const isSuper = session?.user?.role === 10;
   const [opsCode, setOpsCode] = useState(null);
+  const canDelete = can(session?.user, "users.manage");
+  const [delItem, setDelItem] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const defaultRange = useMemo(() => getDefaultDateRange(), []);
 
   const [rows, setRows] = useState(initialData?.data || []);
@@ -1002,6 +1016,17 @@ export default function ResultsPageClient({ initialData = null }) {
                         ) : (
                           <span className="text-sm text-slate-400">-</span>
                         )}
+                        {canDelete && (
+                          <button
+                            type="button"
+                            aria-label={`${item.code} устгах`}
+                            title="Устгах"
+                            onClick={() => setDelItem(item)}
+                            className="ml-3 text-[13px] font-semibold text-slate-400 hover:text-red-500"
+                          >
+                            устгах
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -1108,6 +1133,35 @@ export default function ResultsPageClient({ initialData = null }) {
           </>
         )}
       </div>
+      <AlertDialog open={!!delItem} onOpenChange={(o) => !o && !deleting && setDelItem(null)}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Шалгалт устгах уу?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {delItem?.code}: код ажиллахаа больж, жагсаалтаас нуугдана. Эхлээгүй бол байгууллагын эрх буцна;
+              дууссан бол үр дүн, тайлан системд хадгалагдсаар үлдэнэ.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Болих</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={async (e) => {
+                e.preventDefault();
+                setDeleting(true);
+                const res = await deleteExam(delItem.code);
+                setDeleting(false);
+                if (!res.success) return toast.error(res.message || "Устгаж чадсангүй.");
+                toast.success(res.data?.seatReturned ? "Устгалаа. Эрх буцаагдлаа." : "Устгалаа.");
+                setDelItem(null);
+                fetchData({ page: pagination.page || 1, limit: pagination.limit });
+              }}
+            >
+              Устгах
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {isSuper && (
         <ReportOpsModal
           code={opsCode}

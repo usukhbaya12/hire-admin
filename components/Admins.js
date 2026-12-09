@@ -11,10 +11,13 @@ import {
   Divider,
   Spin,
   ConfigProvider,
+  Checkbox,
+  Switch,
 } from "antd";
 import { MoreIcon, PlusIcon } from "./Icons";
 import { customLocale } from "@/utils/values";
-import { getUsers, createUser } from "@/app/api/constant";
+import { getUsers, createUser, getPermissionCatalog, setUserPermissions } from "@/app/api/constant";
+import { useSession } from "next-auth/react";
 import { AccessibilityBoldDuotone, SettingsBoldDuotone } from "solar-icons";
 import { LoadingOutlined } from "@ant-design/icons";
 import UserDetailModal from "./modals/User";
@@ -35,6 +38,30 @@ const Admins = () => {
     total: 0,
   });
 
+  // v1.5.0 №3: нарийн эрх (зөвхөн super admin засна; null = бүх эрх).
+  const { data: session } = useSession();
+  const isSuper = session?.user?.role === 10;
+  const [catalog, setCatalog] = useState({});
+  const [permUser, setPermUser] = useState(null);
+  const [permList, setPermList] = useState(null);
+  const [permSaving, setPermSaving] = useState(false);
+  useEffect(() => {
+    if (isSuper) getPermissionCatalog().then((r) => r.success && setCatalog(r.data ?? {}));
+  }, [isSuper]);
+  const openPerms = (record) => {
+    setPermUser(record);
+    setPermList(Array.isArray(record.permissions) ? record.permissions : null);
+  };
+  const savePerms = async () => {
+    setPermSaving(true);
+    const r = await setUserPermissions(permUser.id, permList);
+    setPermSaving(false);
+    if (!r.success) return messageApi.error(r.message || "Алдаа гарлаа");
+    messageApi.success("Эрх хадгалагдлаа (тухайн админ дахин нэвтэрсний дараа цэс шинэчлэгдэнэ)");
+    setPermUser(null);
+    fetchAdmins(pagination.current, pagination.pageSize);
+  };
+
   const getActionMenu = (record) => ({
     items: [
       {
@@ -45,6 +72,9 @@ const Admins = () => {
           setUserModalVisible(true);
         },
       },
+      ...(isSuper && record.role !== 10
+        ? [{ key: "2", label: "Эрх тохируулах", onClick: () => openPerms(record) }]
+        : []),
     ],
   });
 
@@ -92,9 +122,23 @@ const Admins = () => {
             ? "Админ"
             : role === 50
             ? "Тестийн админ"
+            : role === 60
+            ? "Тест нийлүүлэгч"
             : "Тодорхойгүй"}
         </span>
       ),
+    },
+    {
+      title: "Нарийн эрх",
+      dataIndex: "permissions",
+      render: (perms, record) =>
+        record.role === 10 || !Array.isArray(perms) ? (
+          <span className="text-gray-400">Бүх эрх</span>
+        ) : perms.length ? (
+          <span className="text-xs">{perms.map((p) => catalog[p] ?? p).join(", ")}</span>
+        ) : (
+          <span className="text-red-500">Эрхгүй</span>
+        ),
     },
     {
       title: "Бүртгүүлсэн огноо",
@@ -129,6 +173,7 @@ const Admins = () => {
     { value: 10, label: "Супер админ" },
     { value: 40, label: "Админ" },
     { value: 50, label: "Тестийн админ" },
+    { value: 60, label: "Тест нийлүүлэгч" },
   ];
 
   const fetchAdmins = async (page = 1, pageSize = 10) => {
@@ -272,6 +317,31 @@ const Admins = () => {
             }}
           />
         </div>
+
+        <Modal
+          title={`Эрх: ${permUser?.email ?? ""}`}
+          open={!!permUser}
+          onCancel={() => setPermUser(null)}
+          onOk={savePerms}
+          okText="Хадгалах"
+          cancelText="Болих"
+          confirmLoading={permSaving}
+        >
+          <div className="flex items-center gap-2 mb-4">
+            <Switch
+              checked={permList === null}
+              onChange={(all) => setPermList(all ? null : [])}
+            />
+            Бүх эрх (хязгааргүй)
+          </div>
+          <Checkbox.Group
+            className="flex flex-col gap-2"
+            disabled={permList === null}
+            value={permList ?? Object.keys(catalog)}
+            onChange={setPermList}
+            options={Object.entries(catalog).map(([value, label]) => ({ value, label }))}
+          />
+        </Modal>
 
         {/* User Detail Modal */}
         <UserDetailModal

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import ReviewModal from "./modals/Review";
+import { REVIEW } from "./SupplierDashboard";
+import { reviewAssessment, submitAssessment } from "@/app/api/constant";
 import { toast } from "sonner";
 import {
   ChartSquareLineDuotone,
@@ -327,6 +330,9 @@ export default function TestsPageClient({
   const [importState, setImportState] = useState(EMPTY_IMPORT);
   const { data: session } = useSession();
   const isSuperAdmin = session?.user?.role === SUPER_ADMIN_ROLE;
+  // v1.5.0 №7: тест нийлүүлэгч — зөвхөн өөрийн тестүүд; төлөв, экспорт admin-д.
+  const isSupplier = session?.user?.role === 60;
+  const [review, setReview] = useState(null); // { item, approve }
   const importInputRef = useRef(null);
   const [featuredLimitModal, setFeaturedLimitModal] = useState({ open: false });
   const [featuredCount, setFeaturedCount] = useState(
@@ -982,6 +988,11 @@ export default function TestsPageClient({
                             <div className="min-w-0">
                               <p className="text-main! text-[15px] font-bold text-slate-900">
                                 {item.name}
+                                {REVIEW[item.reviewStatus] && (
+                                  <span title={item.reviewNote || undefined} className="ml-2 align-middle rounded-full border px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                    {REVIEW[item.reviewStatus].label}
+                                  </span>
+                                )}
                               </p>
                               <div className="flex items-center gap-3 text-[13px] text-slate-600">
                                 <span className="inline-flex items-center gap-1">
@@ -1076,6 +1087,32 @@ export default function TestsPageClient({
                             </DropdownMenuTrigger>
 
                             <DropdownMenuContent align="end">
+                              {isSupplier && ["draft", "rejected"].includes(item.reviewStatus) && (
+                                <DropdownMenuItem
+                                  onClick={async () => {
+                                    const r = await submitAssessment(item.id);
+                                    if (!r.success) return toast.error(r.message || "Илгээж чадсангүй.");
+                                    toast.success("Хянуулахаар илгээлээ.");
+                                    fetchData();
+                                  }}
+                                >
+                                  <CheckCircleBoldDuotone width={18} />
+                                  Хянуулахаар илгээх
+                                </DropdownMenuItem>
+                              )}
+                              {!isSupplier && item.reviewStatus === "review" && (
+                                <>
+                                  <DropdownMenuItem onClick={() => setReview({ item, approve: true })}>
+                                    <CheckCircleBoldDuotone width={18} />
+                                    Батлах
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => setReview({ item, approve: false })}>
+                                    Буцаах
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                </>
+                              )}
+                              {!isSupplier && (
                               <DropdownMenuSub>
                                 <DropdownMenuSubTrigger
                                   onSelect={(e) => e.preventDefault()}
@@ -1141,6 +1178,7 @@ export default function TestsPageClient({
                                   </DropdownMenuSubContent>
                                 </DropdownMenuPortal>
                               </DropdownMenuSub>
+                              )}
 
                               <DropdownMenuItem
                                 onClick={() => handlePreview(item)}
@@ -1158,12 +1196,14 @@ export default function TestsPageClient({
                                 </DropdownMenuItem>
                               )}
 
+                              {!isSupplier && (
                               <DropdownMenuItem
                                 onClick={() => handleExport(item)}
                               >
                                 <DownloadMinimalisticLineDuotone width={18} />
                                 JSON татах
                               </DropdownMenuItem>
+                              )}
 
                               {isSuperAdmin && (
                                 <>
@@ -1287,6 +1327,20 @@ export default function TestsPageClient({
           )}
         </div>
       </div>
+      {review && (
+        <ReviewModal
+          item={review.item}
+          approve={review.approve}
+          onClose={() => setReview(null)}
+          onSubmit={async (body) => {
+            const r = await reviewAssessment(review.item.id, body);
+            if (!r.success) return toast.error(r.message || "Хадгалж чадсангүй.");
+            toast.success(body.approve ? "Батлагдлаа. JSON татаж prod руу оруулна." : "Нийлүүлэгч рүү буцаалаа.");
+            setReview(null);
+            fetchData();
+          }}
+        />
+      )}
     </>
   );
 }

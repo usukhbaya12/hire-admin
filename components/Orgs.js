@@ -14,6 +14,8 @@ import { customLocale } from "@/utils/values";
 import { getUsers } from "@/app/api/constant";
 import { LoadingOutlined } from "@ant-design/icons";
 import UserDetailModal from "./modals/User";
+import OrgApiKeys from "./modals/OrgApiKeys";
+import { useSession } from "next-auth/react";
 import mnMN from "antd/lib/locale/mn_MN";
 import {
   Buildings2BoldDuotone,
@@ -48,6 +50,9 @@ const Organizations = () => {
     return () => clearTimeout(handler);
   }, [searchText]);
 
+  const { data: session } = useSession();
+  const [apiOrg, setApiOrg] = useState(null); // v1.5.0 №13: API түлхүүр (super admin)
+
   const getActionMenu = (record) => ({
     items: [
       {
@@ -58,6 +63,9 @@ const Organizations = () => {
           setUserModalVisible(true);
         },
       },
+      ...(session?.user?.role === 10
+        ? [{ key: "api", label: "API түлхүүр", onClick: () => setApiOrg(record) }]
+        : []),
     ],
   });
 
@@ -305,6 +313,8 @@ const Organizations = () => {
             }}
           />
         </div>
+
+        {apiOrg && <OrgApiKeys org={apiOrg} onClose={() => setApiOrg(null)} />}
 
         {/* User Detail Modal */}
         <UserDetailModal
