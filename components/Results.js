@@ -168,9 +168,30 @@ function formatDate(value, withTime = false) {
   return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
 }
 
-function getExamStatusMeta(status) {
-  switch (Number(status)) {
+const REPORT_BUSY = ["CALCULATING", "PENDING", "UPLOADING", "WRITING", "STARTED"];
+
+// Дууссан ч үр дүн бодогдоогүй эсвэл тайлан бэлэн бус бол «Дууссан» гэж харуулахгүй (тайлан нээгдэхгүй)
+function getExamStatusMeta(item) {
+  switch (Number(item.examstatus)) {
     case EXAM_STATUS.FINISHED:
+      if (item.hasResult === false)
+        return {
+          label: "Үр дүнгүй",
+          title: "Шалгалт дууссан ч үр дүн бодогдоогүй тул тайлан гарахгүй",
+          className: "bg-rose-50 text-rose-700 border-rose-200",
+        };
+      if (item.reportStatus === "FAILED")
+        return {
+          label: "Тайлан алдаатай",
+          title: "Тайлан үүсгэх үед алдаа гарсан",
+          className: "bg-rose-50 text-rose-700 border-rose-200",
+        };
+      if (REPORT_BUSY.includes(item.reportStatus))
+        return {
+          label: "Тайлан бэлдэж байна",
+          title: "Тайлангийн файл үүсч дуусаагүй байна",
+          className: "bg-amber-50 text-amber-700 border-amber-200",
+        };
       return {
         label: "Дууссан",
         className: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -622,7 +643,7 @@ export default function ResultsPageClient({ initialData = null }) {
         "И-мэйл": record.email || "-",
         Байгууллага: record.buyerOrganizationName || "-",
         Тест: record.assessmentName || "-",
-        Төлөв: getExamStatusMeta(record.examstatus).label,
+        Төлөв: getExamStatusMeta(record).label,
         "Эхэлсэн огноо": formatDate(record.userStartDate, true),
         "Дууссан огноо": formatDate(record.userEndDate, true),
         "Үр дүн":
@@ -896,7 +917,7 @@ export default function ResultsPageClient({ initialData = null }) {
                 </>
               ) : (
                 rows.map((item) => {
-                  const statusMeta = getExamStatusMeta(item.examstatus);
+                  const statusMeta = getExamStatusMeta(item);
                   const fullName =
                     `${item.firstname || ""} ${item.lastname || ""}`.trim() ||
                     "-";
@@ -970,6 +991,7 @@ export default function ResultsPageClient({ initialData = null }) {
                       </div>
                       <div className="col-span-3 flex items-center justify-center">
                         <span
+                          title={statusMeta.title}
                           className={cn(
                             "inline-flex rounded-full border px-2.5 py-1 text-[13px] font-medium",
                             statusMeta.className,
