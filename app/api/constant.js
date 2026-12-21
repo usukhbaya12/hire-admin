@@ -903,7 +903,24 @@ export const bulkSms = async (body) => serviceFetch("/sms", "POST", body);
 /** №7: тест нийлүүлэгч — хянуулахаар илгээх, admin батлах / буцаах, самбар. */
 export const submitAssessment = async (id) => serviceFetch(`/${Number(id)}/submit`, "POST", {}, "assessment");
 export const reviewAssessment = async (id, body) => serviceFetch(`/${Number(id)}/review`, "POST", body, "assessment");
-export const supplierStats = async () => serviceFetch("/supplier/stats", "GET", undefined, "assessment");
+/** Нийлүүлэгчийн орчин: батлагдсан тестээ дахин засахаар нээнэ (approved → draft). */
+export const reopenAssessment = async (id) => serviceFetch(`/${Number(id)}/reopen`, "POST", {}, "assessment");
+export const supplierStats = async (supplier) =>
+  serviceFetch(`/supplier/stats${supplier ? `?supplier=${Number(supplier)}` : ""}`, "GET", undefined, "assessment");
+/** Нийлүүлэгчийн тооцоо: сарын дүн (хаасан бол хадгалсан), шилжүүлэг, үлдэгдэл. supplier — admin-д л. */
+export const supplierLedger = async (month, supplier) =>
+  serviceFetch(
+    `/supplier/ledger?month=${encodeURIComponent(month)}${supplier ? `&supplier=${Number(supplier)}` : ""}`,
+    "GET",
+    undefined,
+    "assessment",
+  );
+export const supplierList = async () => serviceFetch("/supplier/list", "GET", undefined, "assessment");
+export const closeSupplierMonth = async (supplier, month) =>
+  serviceFetch("/supplier/close", "POST", { supplier: Number(supplier), month }, "assessment");
+export const addSupplierPayout = async (supplier, body) =>
+  serviceFetch("/supplier/payout", "POST", { ...body, supplier: Number(supplier) }, "assessment");
+export const removeSupplierPayout = async (id) => serviceFetch(`/supplier/payout/${Number(id)}`, "DELETE", undefined, "assessment");
 
 /** №5: шинэ тестийн мэдэгдэл. dryRun → { recipients, preview }; эс бөгөөс → { id, sendAt, recipients } */
 export const announceTest = async (body) => serviceFetch("/announce", "POST", body);

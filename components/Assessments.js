@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import ReviewModal from "./modals/Review";
 import { REVIEW } from "./SupplierDashboard";
-import { reviewAssessment, submitAssessment } from "@/app/api/constant";
+import { reopenAssessment, reviewAssessment, submitAssessment } from "@/app/api/constant";
 import { toast } from "sonner";
 import {
   ChartSquareLineDuotone,
@@ -334,6 +334,8 @@ export default function TestsPageClient({
   const isSupplier = session?.user?.role === 60;
   const [review, setReview] = useState(null); // { item, approve }
   const importInputRef = useRef(null);
+  // «Prod-д шинэчлэх»: файл сонгох үед аль тестийг шинэчлэхийг санана (null = шинэ тест оруулах).
+  const updateTargetRef = useRef(null);
   const [featuredLimitModal, setFeaturedLimitModal] = useState({ open: false });
   const [featuredCount, setFeaturedCount] = useState(
     initialData?.meta?.featured ?? 0,
@@ -672,16 +674,22 @@ export default function TestsPageClient({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    const target = updateTargetRef.current;
+    updateTargetRef.current = null;
     try {
       const text = await file.text();
       const b = JSON.parse(text);
       if (b?.format !== BUNDLE_FORMAT) {
         throw new Error("Энэ файл Hire-ийн тестийн экспорт (JSON татах) биш байна.");
       }
+      if (target && (b.source?.env !== "supplier" || Number(b.source?.assessmentId) !== Number(target.sourceAssessmentId))) {
+        throw new Error("Энэ файл энэ тестийн нийлүүлэгчийн орчны хувилбар биш байна.");
+      }
       const len = (k) => (Array.isArray(b[k]) ? b[k].length : 0);
       setImportState({
         open: true,
         loading: false,
+        target,
         text,
         preview: {
           name: b.assessment?.fields?.name,
@@ -714,7 +722,27 @@ export default function TestsPageClient({
   const handleImport = useCallback(async () => {
     if (!importState.text) return;
     setImportState((s) => ({ ...s, loading: true }));
+    const target = importState.target;
     try {
+      if (target) {
+        const res = await fetch(`/api/assessment-transfer/${target.id}/update`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: importState.text,
+        });
+        const json = await res.json().catch(() => null);
+        if (!json?.success) throw new Error(json?.message || "Шинэчлэхэд алдаа гарлаа.");
+        const { mode, texts, warnings = [] } = json.data;
+        setImportState(EMPTY_IMPORT);
+        toast.success(
+          mode === "replace"
+            ? `"${target.name}" бүтнээр шинэчлэгдлээ.`
+            : `"${target.name}": ${texts} мөрийн текст ба тайлангийн загвар шинэчлэгдлээ.`,
+        );
+        for (const w of warnings) toast.warning(w, { duration: 15000 });
+        await fetchData();
+        return;
+      }
       const res = await fetch("/api/assessment-transfer/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -735,7 +763,7 @@ export default function TestsPageClient({
       setImportState((s) => ({ ...s, loading: false }));
       toast.error(error?.message || "Тест оруулахад алдаа гарлаа.");
     }
-  }, [importState.text, fetchData, router]);
+  }, [importState.text, importState.target, fetchData, router]);
 
   const handleDeleteClick = useCallback((item) => {
     setDeleteModal({ open: true, record: item });
@@ -832,6 +860,7 @@ export default function TestsPageClient({
         loading={importState.loading}
         onOk={handleImport}
         onCancel={() => setImportState(EMPTY_IMPORT)}
+        target={importState.target}
       />
 
       <OkModal
@@ -876,7 +905,10 @@ export default function TestsPageClient({
                   />
                   <Button
                     variant="secondary"
-                    onClick={() => importInputRef.current?.click()}
+                    onClick={() => {
+                      updateTargetRef.current = null;
+                      importInputRef.current?.click();
+                    }}
                     title="Өөр орчноос (жиш: test) татсан JSON файлаар шинэ тест үүсгэх"
                   >
                     <UploadMinimalisticLineDuotone width={22} height={22} />
@@ -1100,6 +1132,19 @@ export default function TestsPageClient({
                                   Хянуулахаар илгээх
                                 </DropdownMenuItem>
                               )}
+                              {isSupplier && item.reviewStatus === "approved" && (
+                                <DropdownMenuItem
+                                  onClick={async () => {
+                                    const r = await reopenAssessment(item.id);
+                                    if (!r.success) return toast.error(r.message || "Нээж чадсангүй.");
+                                    toast.success("Засахаар нээлээ — засаад дахин хянуулахаар илгээнэ үү.");
+                                    fetchData();
+                                  }}
+                                >
+                                  <CheckCircleBoldDuotone width={18} />
+                                  Засах (дахин хянуулна)
+                                </DropdownMenuItem>
+                              )}
                               {!isSupplier && item.reviewStatus === "review" && (
                                 <>
                                   <DropdownMenuItem onClick={() => setReview({ item, approve: true })}>
@@ -1196,6 +1241,17 @@ export default function TestsPageClient({
                                 </DropdownMenuItem>
                               )}
 
+                              {!isSupplier && item.sourceAssessmentId && (
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    updateTargetRef.current = item;
+                                    importInputRef.current?.click();
+                                  }}
+                                >
+                                  <UploadMinimalisticLineDuotone width={18} />
+                                  Prod-д шинэчлэх
+                                </DropdownMenuItem>
+                              )}
                               {!isSupplier && (
                               <DropdownMenuItem
                                 onClick={() => handleExport(item)}

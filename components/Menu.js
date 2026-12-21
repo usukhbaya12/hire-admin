@@ -130,7 +130,7 @@ const Menu = () => {
         ]
       : []),
   ]
-    .concat(session?.user?.role === 60 ? [{ name: "Нийлүүлэгчийн самбар", key: "supplier", href: "/supplier", icon: <MoneyBagBoldDuotone width={18} /> }] : [])
+    .concat([{ name: session?.user?.role === 60 ? "Нийлүүлэгчийн самбар" : "Нийлүүлэгчийн тооцоо", key: "supplier", href: "/supplier", icon: <MoneyBagBoldDuotone width={18} /> }])
     // v1.5.0 №7: нийлүүлэгч зөвхөн тестүүд ба самбараа харна.
     .filter((item) => (session?.user?.role === 60 ? ["tests", "supplier"].includes(item.key) : can(session?.user, MENU_PERM[item.key])));
 

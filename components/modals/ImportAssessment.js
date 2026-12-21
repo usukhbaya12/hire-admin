@@ -20,7 +20,8 @@ const fmtBytes = (n) =>
 
 // "JSON-оос оруулах" — сонгосон файлын товчоог харуулж баталгаажуулна.
 // preview: { name, sourceId, exportedAt, size, counts: {...}, fileCount, missingFiles }
-const ImportAssessmentModal = ({ open, preview, loading, onOk, onCancel }) => {
+// target (тест) өгвөл «Prod-д шинэчлэх» — шинэ тест биш, тэр тестийг шинэчилнэ.
+const ImportAssessmentModal = ({ open, preview, loading, onOk, onCancel, target }) => {
   const c = preview?.counts ?? {};
   const rows = [
     ["Асуултын бүлэг", c.questionCategories],
@@ -41,7 +42,7 @@ const ImportAssessmentModal = ({ open, preview, loading, onOk, onCancel }) => {
           <AlertDialogMedia className="bg-main/10 text-main">
             <UploadMinimalisticLineDuotone />
           </AlertDialogMedia>
-          <AlertDialogTitle>JSON-оос тест оруулах</AlertDialogTitle>
+          <AlertDialogTitle>{target ? `Prod-д шинэчлэх: ${target.name}` : "JSON-оос тест оруулах"}</AlertDialogTitle>
           <AlertDialogDescription>
             <span className="font-semibold text-slate-800">
               {preview?.name || "—"}
@@ -76,10 +77,18 @@ const ImportAssessmentModal = ({ open, preview, loading, onOk, onCancel }) => {
           ) : null}
         </div>
 
-        <p className="text-xs text-slate-500">
-          Шинэ тест <b>&quot;Архив&quot;</b> төлөвтэй үүснэ — шалгаад төлөвийг нь өөрөө
-          нээнэ үү. Ижил нэртэй тест байвал нэрийн ард &quot;(import)&quot; нэмэгдэнэ.
-        </p>
+        {target ? (
+          <p className="text-xs text-slate-500">
+            Хэн ч өгөөгүй бол агуулгыг <b>бүтнээр нь солино</b> (ID, үнэ, төлөв хэвээр). Тест өгсөн хүнтэй бол
+            зөвхөн текст, зураг, тайлангийн загвар шинэчлэгдэнэ — асуулт нэмсэн / хассан, оноо, томьёо
+            өөрчилсөн бол татгалзана.
+          </p>
+        ) : (
+          <p className="text-xs text-slate-500">
+            Шинэ тест <b>&quot;Архив&quot;</b> төлөвтэй үүснэ — шалгаад төлөвийг нь өөрөө
+            нээнэ үү. Ижил нэртэй тест байвал нэрийн ард &quot;(import)&quot; нэмэгдэнэ.
+          </p>
+        )}
 
         <AlertDialogFooter>
           <AlertDialogCancel variant="outline" onClick={onCancel} disabled={loading}>
@@ -92,7 +101,7 @@ const ImportAssessmentModal = ({ open, preview, loading, onOk, onCancel }) => {
             }}
             disabled={loading}
           >
-            {loading ? "Оруулж байна…" : "Оруулах"}
+            {loading ? (target ? "Шинэчилж байна…" : "Оруулж байна…") : target ? "Шинэчлэх" : "Оруулах"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
