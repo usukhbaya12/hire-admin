@@ -9,9 +9,9 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Нийлүүлэгчийн орчны хувилбар: --build-arg NEXT_PUBLIC_API_URL=https://supplier-api.hire.mn/api/v1/
-# (browser-т шингэдэг тул runtime env хангалтгүй). Өгөхгүй бол хоосон → кодын default (prod).
+# (browser-т шингэдэг тул runtime env хангалтгүй). Зөвхөн ARG: өгөхгүй бол тодорхойгүй үлдэж server тал
+# runtime env-ээ уншина. ENV хоосон утга шингээж studio нэвтрэлтийг localhost руу явуулж байсан (12-24).
 ARG NEXT_PUBLIC_API_URL
-ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 # Server Action ID-г build хооронд ТОГТВОРТОЙ байлгана. Next 15 ID-г build бүрд санамсаргүй
 # түлхүүрээр hash хийдэг тул deploy хийхэд нээлттэй байсан tab-ууд "An unexpected response was
 # received from the server." алдаа өгдөг. Түлхүүрийг CI secret-ээс (BuildKit secret, layer-т
