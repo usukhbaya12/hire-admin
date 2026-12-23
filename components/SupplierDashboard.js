@@ -9,6 +9,7 @@ import {
   addSupplierPayout,
   closeSupplierMonth,
   removeSupplierPayout,
+  reopenSupplierMonth,
   supplierLedger,
   supplierList,
   supplierStats,
@@ -200,6 +201,17 @@ export default function SupplierDashboard() {
                 <Button type="primary" loading={busy}>
                   Сарыг хаах
                 </Button>
+              </Popconfirm>
+            )}
+            {isAdmin && ledger?.closed && (
+              <Popconfirm
+                title={`${month}-ийг дахин нээх үү?`}
+                description="Хадгалсан дүн устаж, одоогийн хувиар дахин бодогдоно. Дараа нь дахин хаана."
+                okText="Нээх"
+                cancelText="Болих"
+                onConfirm={() => run(() => reopenSupplierMonth(supplier, month), `${month} дахин нээгдлээ.`)}
+              >
+                <Button loading={busy}>Сарыг дахин нээх</Button>
               </Popconfirm>
             )}
           </div>

@@ -37,6 +37,7 @@ export const authOptions = {
               accessToken: res.payload.accessToken,
               role: res.payload.user.role,
               permissions: res.payload.user.permissions ?? null,
+              supplierEnv: !!res.payload.supplierEnv,
             };
           }
 
@@ -60,6 +61,7 @@ export const authOptions = {
         token.accessToken = user.accessToken;
         token.role = user.role;
         token.permissions = user.permissions ?? null;
+        token.supplierEnv = !!user.supplierEnv;
       }
       return token;
     },
@@ -69,6 +71,7 @@ export const authOptions = {
       session.user.accessToken = token.accessToken;
       session.user.role = token.role;
       session.user.permissions = token.permissions ?? null;
+      session.user.supplierEnv = !!token.supplierEnv;
       return session;
     },
   },

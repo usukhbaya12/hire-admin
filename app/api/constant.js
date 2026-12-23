@@ -920,6 +920,8 @@ export const closeSupplierMonth = async (supplier, month) =>
   serviceFetch("/supplier/close", "POST", { supplier: Number(supplier), month }, "assessment");
 export const addSupplierPayout = async (supplier, body) =>
   serviceFetch("/supplier/payout", "POST", { ...body, supplier: Number(supplier) }, "assessment");
+export const reopenSupplierMonth = async (supplier, month) =>
+  serviceFetch("/supplier/reopen", "POST", { supplier: Number(supplier), month }, "assessment");
 export const removeSupplierPayout = async (id) => serviceFetch(`/supplier/payout/${Number(id)}`, "DELETE", undefined, "assessment");
 
 /** №5: шинэ тестийн мэдэгдэл. dryRun → { recipients, preview }; эс бөгөөс → { id, sendAt, recipients } */
@@ -928,6 +930,7 @@ export const listAnnouncements = async () => serviceFetch("/announce");
 
 /** №4: шалгалт устгах (soft). → { deleted, seatReturned } */
 export const deleteExam = async (code) => serviceFetch(`/exam/${encodeURIComponent(code)}`, "DELETE");
+export const restoreExam = async (code) => serviceFetch(`/exam/${encodeURIComponent(code)}/restore`, "POST");
 
 export const getPermissionCatalog = async () => serviceFetch("/permissions/catalog", "GET", undefined, "user");
 export const setUserPermissions = async (id, permissions) =>

@@ -35,7 +35,7 @@ import {
   CheckCircleLineDuotone,
 } from "solar-icons";
 
-import { deleteExam, getAssessmentExamsNew } from "@/app/api/constant";
+import { deleteExam, getAssessmentExamsNew, restoreExam } from "@/app/api/constant";
 import { Button } from "./ui/button";
 import {
   Select,
@@ -1038,7 +1038,22 @@ export default function ResultsPageClient({ initialData = null }) {
                         ) : (
                           <span className="text-sm text-slate-400">-</span>
                         )}
-                        {canDelete && (
+                        {canDelete && item.deletedAt && (
+                          <button
+                            type="button"
+                            title={`Устгасан: ${String(item.deletedAt).slice(0, 10)}`}
+                            onClick={async () => {
+                              const res = await restoreExam(item.code);
+                              if (!res.success) return toast.error(res.message || "Сэргээж чадсангүй.");
+                              toast.success(res.data?.seatTaken ? "Сэргээлээ. Багцаас 1 эрх хасагдлаа." : "Сэргээлээ.");
+                              fetchData({ page: pagination.page || 1, limit: pagination.limit });
+                            }}
+                            className="ml-3 text-[13px] font-semibold text-red-500 hover:text-main"
+                          >
+                            устгасан · сэргээх
+                          </button>
+                        )}
+                        {canDelete && !item.deletedAt && (
                           <button
                             type="button"
                             aria-label={`${item.code} устгах`}

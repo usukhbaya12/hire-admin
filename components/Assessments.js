@@ -332,6 +332,9 @@ export default function TestsPageClient({
   const isSuperAdmin = session?.user?.role === SUPER_ADMIN_ROLE;
   // v1.5.0 №7: тест нийлүүлэгч — зөвхөн өөрийн тестүүд; төлөв, экспорт admin-д.
   const isSupplier = session?.user?.role === 60;
+  // Prod-д нийлүүлэгч зөвхөн харна (засах нь нийлүүлэгчийн орчинд) — core ч 403 өгнө.
+  const supplierReadOnly = isSupplier && !session?.user?.supplierEnv;
+  const RowLink = supplierReadOnly ? "div" : Link;
   const [review, setReview] = useState(null); // { item, approve }
   const importInputRef = useRef(null);
   // «Prod-д шинэчлэх»: файл сонгох үед аль тестийг шинэчлэхийг санана (null = шинэ тест оруулах).
@@ -903,6 +906,7 @@ export default function TestsPageClient({
                     className="hidden"
                     onChange={handleImportFile}
                   />
+                  {!isSupplier && (
                   <Button
                     variant="secondary"
                     onClick={() => {
@@ -914,10 +918,13 @@ export default function TestsPageClient({
                     <UploadMinimalisticLineDuotone width={22} height={22} />
                     JSON-оос оруулах
                   </Button>
+                  )}
+                  {!supplierReadOnly && (
                   <Button onClick={() => setIsModalOpen(true)}>
                     <DocumentAddLineDuotone width={24} height={24} />
                     Тест үүсгэх
                   </Button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1009,8 +1016,8 @@ export default function TestsPageClient({
                         key={item.id}
                         className="grid grid-cols-26 gap-4 border-t border-slate-100 px-5 py-4 transition hover:bg-slate-50"
                       >
-                        <Link
-                          href={`/test/${item.id}`}
+                        <RowLink
+                          {...(supplierReadOnly ? {} : { href: `/test/${item.id}` })}
                           className="col-span-9 min-w-0 pr-5 flex items-center"
                         >
                           <div className="flex items-start gap-3">
@@ -1038,7 +1045,7 @@ export default function TestsPageClient({
                               </div>
                             </div>
                           </div>
-                        </Link>
+                        </RowLink>
 
                         <div className="col-span-4 pr-3 flex flex-col justify-center text-slate-800">
                           <div className="flex gap-1">
@@ -1119,7 +1126,7 @@ export default function TestsPageClient({
                             </DropdownMenuTrigger>
 
                             <DropdownMenuContent align="end">
-                              {isSupplier && ["draft", "rejected"].includes(item.reviewStatus) && (
+                              {isSupplier && !supplierReadOnly && ["draft", "rejected"].includes(item.reviewStatus) && (
                                 <DropdownMenuItem
                                   onClick={async () => {
                                     const r = await submitAssessment(item.id);
@@ -1132,7 +1139,7 @@ export default function TestsPageClient({
                                   Хянуулахаар илгээх
                                 </DropdownMenuItem>
                               )}
-                              {isSupplier && item.reviewStatus === "approved" && (
+                              {isSupplier && !supplierReadOnly && item.reviewStatus === "approved" && (
                                 <DropdownMenuItem
                                   onClick={async () => {
                                     const r = await reopenAssessment(item.id);
@@ -1232,7 +1239,7 @@ export default function TestsPageClient({
                                 Урьдчилж харах
                               </DropdownMenuItem>
 
-                              {SHOW_DUPLICATE_ACTION && (
+                              {SHOW_DUPLICATE_ACTION && !supplierReadOnly && (
                                 <DropdownMenuItem
                                   onClick={() => handleDuplicate(item)}
                                 >
