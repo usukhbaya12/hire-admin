@@ -177,6 +177,7 @@ export const getUsers = async ({
   orgName,
   firstname,
   orgRegister,
+  q,
 } = {}) => {
   const token = await getAuthToken();
   if (!token) return { token: false };
@@ -185,6 +186,7 @@ export const getUsers = async ({
     const params = new URLSearchParams();
     params.append("limit", limit);
     params.append("page", page);
+    if (q) params.append("q", q);
     if (role) params.append("role", role);
     if (email) params.append("email", email);
     if (orgName) params.append("orgName", orgName);

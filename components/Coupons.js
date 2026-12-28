@@ -43,6 +43,8 @@ const ownerName = (u) =>
   u.email ||
   `#${u.id}`;
 
+const OWNER_PAGE = 50;
+
 const Coupons = () => {
   const [form] = Form.useForm();
   const [messageApi, contextHolder] = message.useMessage();
@@ -58,6 +60,10 @@ const Coupons = () => {
   const [draft, setDraft] = useState();
   const searchTimer = useRef(null);
   const searchSeq = useRef(0);
+  // Сүүлийн хайлт { role, q, page, more }; ачаалж байхад more байхгүй → давхар татахгүй.
+  const ownerQuery = useRef({});
+  const ownerEmail = useRef();
+  const [ownersLoading, setOwnersLoading] = useState(false);
 
   const role = Form.useWatch("role", form) ?? 30;
   const shared = Form.useWatch("shared", form) ?? false;
@@ -71,11 +77,28 @@ const Coupons = () => {
     setLoading(false);
   };
 
-  const searchOwners = async (role, text = "") => {
+  const loadOwners = async (query) => {
     const seq = ++searchSeq.current;
-    const key = text.includes("@") ? "email" : role === 30 ? "orgName" : "firstname";
-    const res = await getUsers({ role, limit: 20, [key]: text.trim() });
-    if (seq === searchSeq.current) setOwners(res.data?.data ?? []);
+    ownerQuery.current = query;
+    setOwnersLoading(true);
+    const res = await getUsers({ ...query, limit: OWNER_PAGE });
+    if (seq !== searchSeq.current) return;
+    setOwnersLoading(false);
+    if (!res.success) {
+      messageApi.error(res.message || "Жагсаалт татахад алдаа гарлаа.");
+      return;
+    }
+    const rows = res.data?.data ?? [];
+    ownerQuery.current = { ...query, more: rows.length === OWNER_PAGE };
+    setOwners((prev) => (query.page === 1 ? rows : [...prev, ...rows]));
+  };
+
+  const searchOwners = (role, text = "") => loadOwners({ role, q: text.trim(), page: 1 });
+
+  const onOwnerScroll = ({ target: t }) => {
+    const { more, ...query } = ownerQuery.current;
+    if (more && t.scrollTop + t.clientHeight >= t.scrollHeight - 100)
+      loadOwners({ ...query, page: query.page + 1 });
   };
 
   useEffect(() => {
@@ -111,7 +134,7 @@ const Coupons = () => {
     messageApi.success("Купон олголоо.");
     setOpen(false);
     fetchCoupons();
-    openMail(res.data.id, owners.find((u) => u.id === v.owner)?.email);
+    openMail(res.data.id, ownerEmail.current);
   };
 
   const openMail = async (id, email) => {
@@ -303,7 +326,13 @@ const Coupons = () => {
             <Select
               showSearch
               filterOption={false}
-              placeholder="Нэр эсвэл и-мэйлээр хайх"
+              placeholder="Нэр, и-мэйл, утсаар хайх"
+              loading={ownersLoading}
+              notFoundContent={ownersLoading ? "Ачаалж байна…" : "Олдсонгүй"}
+              onPopupScroll={onOwnerScroll}
+              onChange={(_, option) => {
+                ownerEmail.current = option?.email;
+              }}
               onSearch={(text) => {
                 clearTimeout(searchTimer.current);
                 searchTimer.current = setTimeout(() => searchOwners(role, text), 400);
@@ -311,6 +340,7 @@ const Coupons = () => {
               options={owners.map((u) => ({
                 value: u.id,
                 label: `${ownerName(u)} (${u.email})`,
+                email: u.email,
               }))}
             />
           </Form.Item>
