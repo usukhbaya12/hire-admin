@@ -177,6 +177,7 @@ export const getUsers = async ({
   orgName,
   firstname,
   orgRegister,
+  q,
 } = {}) => {
   const token = await getAuthToken();
   if (!token) return { token: false };
@@ -185,6 +186,7 @@ export const getUsers = async ({
     const params = new URLSearchParams();
     params.append("limit", limit);
     params.append("page", page);
+    if (q) params.append("q", q);
     if (role) params.append("role", role);
     if (email) params.append("email", email);
     if (orgName) params.append("orgName", orgName);
@@ -887,6 +889,15 @@ const serviceFetch = async (path = "", method = "GET", body, base = "userService
     return { success: false, message: "Сервертэй холбогдоход алдаа гарлаа." };
   }
 };
+
+export const listCoupons = async () => serviceFetch("", "GET", undefined, "coupon");
+/** { owner, items: [{ assessment, count? }], total?, expiresAt? } — total өгвөл бүх тестээс нийлээд. */
+export const createCoupon = async (coupon) =>
+  serviceFetch("", "POST", coupon, "coupon");
+/** emailDraft өгөөгүй бол "Мэйлийн загвар"-ын идэвхтэй (эсвэл үндсэн) купон загвар. */
+export const mailCoupon = async (id, emailDraft) =>
+  serviceFetch(`/coupon/${id}/mail`, "POST", { emailDraft });
+export const cancelCoupon = async (id) => serviceFetch(`/${id}`, "DELETE", undefined, "coupon");
 
 export const listDrafts = async () => serviceFetch("/templates");
 export const createDraft = async (draft) => serviceFetch("/templates", "POST", draft);

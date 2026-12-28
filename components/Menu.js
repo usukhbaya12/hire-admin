@@ -20,6 +20,7 @@ import {
   NotesBoldDuotone,
   PenNewRoundBoldDuotone,
   PeopleNearbyBoldDuotone,
+  TicketBoldDuotone,
 } from "solar-icons";
 
 const Menu = () => {
@@ -64,6 +65,12 @@ const Menu = () => {
       key: "payments",
       href: "/payments",
       icon: <MoneyBagBoldDuotone width={18} />,
+    },
+    {
+      name: "Купон",
+      key: "coupons",
+      href: "/coupons",
+      icon: <TicketBoldDuotone width={18} />,
     },
     {
       name: "Блог",

@@ -41,6 +41,7 @@ import { getFileUrl } from "@/utils/fileUrl";
 const TYPES = [
   { value: "inviteEmail", label: "Урилга · И-мэйл" },
   { value: "remindEmail", label: "Сануулга · И-мэйл" },
+  { value: "couponEmail", label: "Купон · И-мэйл" },
   { value: "inviteSms", label: "Урилга · SMS" },
   { value: "remindSms", label: "Сануулга · SMS" },
 ];
@@ -56,12 +57,23 @@ const VARS = {
   link: "Тестийн холбоос",
 };
 
+const COUPON_VARS = {
+  name: "Байгууллага / хэрэглэгчийн нэр",
+  deadline: "Дуусах хугацаа",
+  link: "Купоны хуудасны холбоос",
+};
+const COUPON_BLOCKS = {
+  button: "Купон ашиглах товч",
+  tests: "Тестүүд ба эрхийн тоо",
+};
+
 // Зөвхөн и-мэйлд. Блокуудыг сервер загвартай хэсэг болгоно; засварлагчид бүтэн мөрөөрөө зөөгдөнө.
 const EMAIL_INLINE = { email: "Нэвтрэх и-мэйл", password: "Нууц үг (шинэ хэрэглэгч)" };
 const BLOCK_VARS = {
   account: "Шинэ хэрэглэгчийн хэсэг · эхлэл (зөвхөн шинэ хэрэглэгчид харагдана)",
   "/account": "Шинэ хэрэглэгчийн хэсэг · төгсгөл",
-  button: "Тест өгөх товч",
+  button: "Товч",
+  tests: "Купоны тестүүд ба эрхийн тоо",
   testInfo: "Тестийн тухай (бүтэн хэсэг)",
   description: "Тестийн тайлбар",
   usage: "Тестийн хэрэглээ",
@@ -121,7 +133,7 @@ const wrapVars = (html) =>
         ? open && close
           ? `<div data-var="${k}"></div>`
           : `${open}<div data-var="${k}"></div>${close}`
-        : own(VARS, k) || own(EMAIL_INLINE, k)
+        : own(VARS, k) || own(COUPON_VARS, k) || own(EMAIL_INLINE, k)
           ? `${open}<span data-var="${k}"></span>${close}`
           : m,
     );
@@ -174,7 +186,7 @@ const MessageDrafts = () => {
       name: form && !form.id ? form.name : "",
       type,
       subject: isEmail(type)
-        ? s[type === "remindEmail" ? "remind" : "invite"] ?? ""
+        ? s[type.replace("Email", "")] ?? ""
         : "",
       button: "",
       logo: null,
@@ -314,13 +326,17 @@ const MessageDrafts = () => {
     </Tooltip>
   );
 
+  const coupon = form?.type === "couponEmail";
   const varMenu = {
     items: Object.entries(
-      isEmail(form?.type)
+      coupon
+        ? { ...COUPON_VARS, ...COUPON_BLOCKS }
+        : isEmail(form?.type)
         ? {
             ...VARS,
             ...EMAIL_INLINE,
             ...BLOCK_VARS,
+            tests: undefined,
             account: "Шинэ хэрэглэгчийн хэсэг (эхлэл…төгсгөл)",
             "/account": undefined,
           }
@@ -408,7 +424,7 @@ const MessageDrafts = () => {
                     />
                     <div className="text-gray-500 text-sm mb-1 mt-3">Товчны текст</div>
                     <Input
-                      placeholder="🎯  Тест өгөх"
+                      placeholder={coupon ? "🎁  Купон ашиглах" : "🎯  Тест өгөх"}
                       maxLength={60}
                       value={form.button ?? ""}
                       onChange={(e) => setField("button", e.target.value)}
@@ -512,7 +528,9 @@ const MessageDrafts = () => {
                     )}
                   </div>
                   <div className="text-xs text-gray-500 mt-1">
-                    {email
+                    {coupon
+                      ? "Лого, footer-оос бусад бүх текст энд. {tests} нь купоны тестүүдийн жагсаалт, {button} болон {link} нь купоны хуудас руу орно."
+                      : email
                       ? "Лого, footer-оос бусад бүх текст энд. Улбар шар блокуудыг ({button}, {testInfo} …) чирж эсвэл cut/paste-аар зөөнө. {account} … {/account} хоорондох текст зөвхөн шинэ хэрэглэгчид ногоон хайрцагт харагдана. {link} нь дарагдах холбоос болно."
                       : "Кирилл үсгийг латинаар хөрвүүлж илгээнэ. 160 тэмдэгтээс хэтэрвэл тестийн нэрийг тайрна. {link} заавал байна."}
                   </div>

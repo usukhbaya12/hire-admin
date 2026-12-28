@@ -11,6 +11,7 @@ export const MENU_PERM = {
   results: "reports.view",
   feedbacks: "content.manage",
   payments: "payments.manage",
+  coupons: "payments.manage",
   supplier: "payments.manage",
   blogs: "content.manage",
   email: "messages.manage",
