@@ -36,7 +36,8 @@ export default function Announce() {
   useEffect(() => {
     getAssessments({ limit: 500 }).then((r) => {
       const d = r?.data;
-      setTests((Array.isArray(d) ? d : d?.data ?? []).map((a) => ({ label: a.name, value: a.id })));
+      // Мөр бүр { data: { id, name } } хэлбэртэй (Payment.js-тэй ижил) — шууд a.name уншвал сонголт хоосон болж байсан (12-25).
+      setTests((Array.isArray(d) ? d : d?.data ?? []).map((x) => x?.data ?? x).map((a) => ({ label: a.name, value: a.id })));
     });
     loadRows();
   }, [loadRows]);
