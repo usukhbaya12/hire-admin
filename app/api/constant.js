@@ -867,12 +867,11 @@ export const sendEbarimt = async () => {
   }
 };
 
-// userService: "Мэйлийн загвар" (урилга / сануулгын драфт), масс SMS.
-const serviceFetch = async (path = "", method = "GET", body) => {
+const coreFetch = async (path, method = "GET", body) => {
   const token = await getAuthToken();
   if (!token) return { token: false };
   try {
-    const res = await fetch(`${api}userService${path}`, {
+    const res = await fetch(`${api}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -887,6 +886,18 @@ const serviceFetch = async (path = "", method = "GET", body) => {
     return { success: false, message: "Сервертэй холбогдоход алдаа гарлаа." };
   }
 };
+
+// userService: "Мэйлийн загвар" (урилга / сануулгын драфт), масс SMS.
+const serviceFetch = async (path, method, body) =>
+  coreFetch(`userService${path}`, method, body);
+
+export const listCoupons = async () => coreFetch("coupon");
+/** { owner, items: [{ assessment, count? }], total?, expiresAt? } — total өгвөл бүх тестээс нийлээд. */
+export const createCoupon = async (coupon) => coreFetch("coupon", "POST", coupon);
+/** emailDraft өгөөгүй бол "Мэйлийн загвар"-ын идэвхтэй (эсвэл үндсэн) купон загвар. */
+export const mailCoupon = async (id, emailDraft) =>
+  coreFetch(`userService/coupon/${id}/mail`, "POST", { emailDraft });
+export const cancelCoupon = async (id) => coreFetch(`coupon/${id}`, "DELETE");
 
 export const listDrafts = async () => serviceFetch("/templates");
 export const createDraft = async (draft) => serviceFetch("/templates", "POST", draft);
